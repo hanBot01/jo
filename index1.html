@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JojoStore Payment Gateway</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Palette Elegan: Deep Blue & Gold Accent */
+            --primary: #0f172a; /* Dark Navy */
+            --primary-light: #1e293b; /* Light Navy Card */
+            --accent: #3b82f6; /* Royal Blue */
+            --gold: #fbbf24; /* Elegant Gold */
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            --nav-height: 65px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: calc(var(--nav-height) + 30px);
+        }
+
+        /* --- HEADER BRANDING --- */
+        .brand-header {
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .brand-logo { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; }
+        .brand-logo span { color: var(--accent); }
+        .brand-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 5px; text-transform: uppercase; letter-spacing: 1px; }
+
+        .container { max-width: 480px; margin: 0 auto; padding: 20px; }
+
+        /* --- COMPONENTS --- */
+        .card {
+            background: var(--primary-light);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-card);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Decorative shine on card */
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0.5;
+        }
+
+        h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 20px; color: var(--text-main); }
+        label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; font-weight: 500; }
+        
+        input, select {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(59, 130, 246, 0.4); }
+        .btn:active { transform: translateY(0); }
+        .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+        .btn-outline:hover { background: rgba(59, 130, 246, 0.1); transform: translateY(0); }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: #dc2626; box-shadow: 0 5px 15px rgba(239, 68, 68, 0.4); }
+
+        /* --- SPECIFIC MODULES --- */
+        .balance-display {
+            text-align: center; margin-bottom: 10px;
+        }
+        .balance-label { color: var(--text-muted); font-size: 0.9rem; }
+        .balance-amount { font-size: 2.2rem; font-weight: 700; color: var(--text-main); margin: 5px 0; letter-spacing: -1px; }
+        .balance-badge {
+            display: inline-block; padding: 4px 12px; background: rgba(16, 185, 129, 0.1);
+            color: var(--success); border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+        }
+
+        .qris-img {
+            width: 100%; max-width: 240px; border-radius: 12px; border: 4px solid white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); margin: 15px auto; display: block;
+        }
+        
+        .wallet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .wallet-card {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);
+            padding: 15px; border-radius: 10px; text-align: center; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .wallet-card.active { border-color: var(--accent); background: rgba(59, 130, 246, 0.1); }
+
+        /* --- NAVIGATION --- */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: var(--nav-height);
+            background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(15px);
+            border-top: 1px solid rgba(255,255,255,0.05);
+            display: flex; justify-content: space-around; align-items: center;
+            z-index: 100; padding-bottom: env(safe-area-inset-bottom);
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; color: var(--text-muted);
+            font-size: 0.7rem; font-weight: 500; cursor: pointer; transition: 0.3s; gap: 4px;
+        }
+        .nav-item svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .nav-item.active { color: var(--accent); }
+        .nav-item.active svg { stroke-width: 2.5; }
+
+        /* --- UTILS --- */
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .invoice-details div { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,0.1); font-size: 0.9rem; }
+        .invoice-details div:last-child { border-bottom: none; }
+        .invoice-details span:last-child { font-weight: 600; color: var(--text-main); }
+        .invoice-details span:first-child { color: var(--text-muted); }
+
+        /* Toast */
+        #toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-20px);
+            background: var(--primary-light); padding: 12px 24px; border-radius: 50px;
+            border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            display: flex; align-items: center; gap: 10px; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 200;
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER BRANDING -->
+    <div class="brand-header">
+        <div class="brand-logo">JOJO<span>STORE</span></div>
+        <div class="brand-sub">Official Payment Gateway</div>
+    </div>
+
+    <div class="container">
+        
+        <!-- HOME: DASHBOARD -->
+        <section id="home" class="fade-in">
+            <div class="card balance-display">
+                <div class="balance-label">Total Saldo</div>
+                <div class="balance-amount" id="home-balance">Rp 0</div>
+                <div class="balance-badge">Aktif</div>
+            </div>
+            
+            <div class="card">
+                <h2>QRIS Balance</h2>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span id="home-qris" style="font-size:1.5rem; font-weight:600;">Rp 0</span>
+                    <div onclick="switchPage('qris')" style="color:var(--accent); cursor:pointer; font-size:0.9rem; font-weight:600;">
+                        Topup QRIS ➜
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" onclick="switchPage('order')" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
+                <div>
+                    <div style="font-weight:600; margin-bottom:4px;">Beli Produk / Topup</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted);">Dana, Ovo, Gopay, Shopee</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.1); padding:10px; border-radius:50%;">➜</div>
+            </div>
+
+            <div class="card" onclick="switchPage('withdraw')" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
+                <div>
+                    <div style="font-weight:600; margin-bottom:4px;">Transfer Saldo (QRIS ke Utama)</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted);">Pindahkan saldo QRIS</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.1); padding:10px; border-radius:50%;">➜</div>
+            </div>
+        </section>
+
+        <!-- QRIS -->
+        <section id="qris" class="hidden fade-in">
+            <div class="card">
+                <h2>Generate QRIS</h2>
+                <label>Nominal Pembayaran</label>
+                <input type="number" id="qris-amount" placeholder="0" style="text-align:center; font-size:1.2rem; font-weight:700; letter-spacing:1px;">
+                <button class="btn" onclick="genQRIS()" style="margin-top:10px;">
+                    Generate QR Code
+                </button>
+            </div>
+
+            <div id="qris-result" class="card hidden" style="text-align:center;">
+                <img id="qris-img" class="qris-img" src="" alt="QRIS">
+                <h3 style="color:var(--accent); margin-top:15px;">Rp <span id="qris-val">0</span></h3>
+                <p style="color:var(--text-muted); font-size:0.85rem; margin-bottom:20px;">Scan kode di atas untuk membayar</p>
+                <div style="background:rgba(59,130,246,0.1); padding:10px; border-radius:8px; font-size:0.85rem; color:var(--text-muted);">
+                    Cek pembayaran masuk di menu <b>History</b>
+                </div>
+            </div>
+        </section>
+
+        <!-- ORDER -->
+        <section id="order" class="hidden fade-in">
+            <div class="card">
+                <h2>Pilih Produk</h2>
+                <div class="wallet-grid">
+                    <div class="wallet-card active" onclick="selWallet(this, 'DANA')">DANA</div>
+                    <div class="wallet-card" onclick="selWallet(this, 'OVO')">OVO</div>
+                    <div class="wallet-card" onclick="selWallet(this, 'GOPAY')">GOPAY</div>
+                    <div class="wallet-card" onclick="selWallet(this, 'SHOPEEPAY')">SHOPEEPAY</div>
+                </div>
+                
+                <div style="margin-top:20px;">
+                    <label>Nomor Tujuan</label>
+                    <input type="number" id="ord-phone" placeholder="08xx-xxxx-xxxx">
+                    <label>Nominal (Rp)</label>
+                    <input type="number" id="ord-amount" placeholder="Min. 1000">
+                    <button class="btn" onclick="processOrder()">Bayar Sekarang</button>
+                </div>
+            </div>
+            <div id="order-res"></div>
+        </section>
+
+        <!-- WITHDRAW -->
+        <section id="withdraw" class="hidden fade-in">
+            <div class="card">
+                <h2>Transfer Saldo</h2>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:20px;">
+                    Pindahkan saldo dari QRIS Balance ke Saldo Utama. Minimal Rp 1.000.
+                </p>
+                <label>Nominal Transfer</label>
+                <input type="number" id="wd-amount" placeholder="Rp 1.000">
+                <button class="btn btn-danger" onclick="processWithdraw()">Transfer Saldo</button>
+            </div>
+            <div id="wd-res"></div>
+        </section>
+
+        <!-- HISTORY -->
+        <section id="history" class="hidden fade-in">
+            <h2 style="margin-bottom:20px;">Riwayat Mutasi QRIS</h2>
+            <div id="mutasi-list"></div>
+        </section>
+
+    </div>
+
+    <!-- NAVIGATION BAR -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchPage('home', this)">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            Home
+        </div>
+        <div class="nav-item" onclick="switchPage('qris', this)">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="8" x2="16" y2="16"></line><line x1="8" y1="8" x2="8" y2="16"></line><line x1="12" y1="8" x2="12" y2="16"></line></svg>
+            QRIS
+        </div>
+        <div class="nav-item" onclick="switchPage('order', this)">
+            <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+            Order
+        </div>
+        <div class="nav-item" onclick="switchPage('history', this)">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            History
+        </div>
+    </nav>
+
+    <!-- TOAST -->
+    <div id="toast">
+        <span id="toast-icon">ℹ️</span>
+        <span id="toast-msg">Notification</span>
+    </div>
+
+    <script>
+        const API = 'https://decade-counter-sufficiently-suitable.trycloudflare.com/api';
+        let currQrisAmt = 0;
+
+        // --- NAVIGATION ---
+        function switchPage(id, el) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            
+            if(el) {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                el.classList.add('active');
+            }
+            if(id === 'home') loadSaldo();
+            if(id === 'history') loadMutasi();
+            window.scrollTo(0,0);
+        }
+
+        function formatRp(n) { return 'Rp ' + Number(n).toLocaleString('id-ID'); }
+        
+        function showToast(msg, type='info') {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            document.getElementById('toast-icon').innerText = type==='success'?'✅':'⚠️';
+            t.classList.add('show');
+            setTimeout(()=>t.classList.remove('show'), 3000);
+        }
+
+        // --- FEATURES ---
+        async function loadSaldo() {
+            try {
+                const r = await fetch(`${API}/saldo`);
+                const j = await r.json();
+                if(j.success) {
+                    document.getElementById('home-balance').innerText = formatRp(j.balance);
+                    document.getElementById('home-qris').innerText = formatRp(j.qris_balance);
+                }
+            } catch(e){}
+        }
+
+        async function genQRIS() {
+            const amt = document.getElementById('qris-amount').value;
+            if(!amt) return showToast('Isi nominal', 'error');
+            
+            const btn = document.querySelector('#qris .btn'); btn.innerText = 'Loading...';
+            try {
+                const r = await fetch(`${API}/qris?amount=${amt}`);
+                const j = await r.json();
+                if(j.success) {
+                    document.getElementById('qris-img').src = `data:image/png;base64,${j.qris_base64}`;
+                    document.getElementById('qris-val').innerText = Number(amt).toLocaleString('id-ID');
+                    document.getElementById('qris-result').classList.remove('hidden');
+                    currQrisAmt = amt;
+                } else { showToast(j.message, 'error'); }
+            } catch(e) { showToast('Gagal koneksi', 'error'); }
+            btn.innerText = 'Generate QR Code';
+        }
+
+        let selW = 'DANA';
+        function selWallet(el, w) {
+            document.querySelectorAll('.wallet-card').forEach(c=>c.classList.remove('active'));
+            el.classList.add('active'); selW = w;
+        }
+
+        // ORDER NYATA (BUKAN SIMULASI)
+        async function processOrder() {
+            const p = document.getElementById('ord-phone').value;
+            const a = document.getElementById('ord-amount').value;
+            if(!p || !a) return showToast('Data tidak lengkap', 'error');
+
+            const btn = document.querySelector('#order .btn:last-child'); btn.innerText = 'Processing...';
+            try {
+                const r = await fetch(`${API}/order`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ wallet: selW, phone: p, nominal: a })
+                });
+                const j = await r.json();
+
+                if(j.success) {
+                    const html = `
+                        <div class="card" style="border-color:var(--success); background:rgba(16,185,129,0.05);">
+                            <h4 style="color:var(--success);">Order Sukses</h4>
+                            <div class="invoice-details">
+                                <div><span>ID Trx</span><span>#${j.idTrx}</span></div>
+                                <div><span>Item</span><span>${selW} ${formatRp(a)}</span></div>
+                                <div><span>Tujuan</span><span>${p}</span></div>
+                            </div>
+                        </div>`;
+                    document.getElementById('order-res').innerHTML = html;
+                    showToast('Transaksi Berhasil', 'success');
+                    loadSaldo(); // Refresh saldo otomatis
+                } else {
+                    showToast(j.message, 'error');
+                }
+            } catch(e) {
+                showToast('Gagal koneksi server', 'error');
+            }
+            btn.innerText = 'Bayar Sekarang';
+        }
+
+        // --- FITUR TRANSFER SALDO ---
+        async function processWithdraw() {
+            const amt = document.getElementById('wd-amount').value;
+            if(!amt || amt < 1000) return showToast('Minimal transfer Rp 1.000', 'error');
+
+            const btn = document.querySelector('#withdraw .btn'); btn.innerText = 'Memproses...';
+            try {
+                // Request ke Backend (POST)
+                const r = await fetch(`${API}/withdraw`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount: amt })
+                });
+                const j = await r.json();
+
+                if(j.success) {
+                    document.getElementById('wd-res').innerHTML = `
+                        <div class="card" style="border-color:var(--success); background:rgba(16,185,129,0.05); text-align:center;">
+                            <h4 style="color:var(--success); margin-bottom:10px;">✅ Berhasil</h4>
+                            <p style="font-size:0.9rem;">${j.message}</p>
+                        </div>`;
+                    showToast('Transfer Berhasil', 'success');
+                    document.getElementById('wd-amount').value = '';
+                    loadSaldo(); // Refresh saldo otomatis
+                } else {
+                    showToast(j.message, 'error');
+                }
+            } catch(e) {
+                showToast('Gagal koneksi server', 'error');
+            }
+            btn.innerText = 'Transfer Saldo';
+        }
+
+        // --- MUTASI HISTORY (FIX NOMINAL) ---
+        async function loadMutasi() {
+            const list = document.getElementById('mutasi-list');
+            list.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-muted);">Loading...</div>';
+            try {
+                const r = await fetch(`${API}/mutasi`);
+                const j = await r.json();
+                if(j.success && j.data.length) {
+                    list.innerHTML = j.data.map(t => {
+                        // FIX: Gunakan kredit_clean (angka murni dari server) untuk formatRp
+                        // Jika kredit_clean tidak ada, pakai kredit biasa
+                        const nominalDisplay = t.kredit_clean ? formatRp(t.kredit_clean) : formatRp(t.kredit);
+                        
+                        return `
+                        <div class="card" style="padding:15px; margin-bottom:10px;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                                <span style="font-weight:600; color:${t.status==='IN'?'var(--success)':'var(--danger)'}">
+                                    ${t.status==='IN'?'Masuk':'Keluar'}
+                                </span>
+                                <span style="font-weight:600;">${nominalDisplay}</span>
+                            </div>
+                            <div style="font-size:0.8rem; color:var(--text-muted);">${t.tanggal}</div>
+                            <div style="font-size:0.85rem; color:var(--text-main); margin-top:5px; word-break:break-all;">${t.keterangan}</div>
+                        </div>
+                        `;
+                    }).join('');
+                } else { list.innerHTML = '<div style="text-align:center;">Tidak ada data mutasi</div>'; }
+            } catch(e) { 
+                console.error(e);
+                list.innerHTML = '<div style="text-align:center;">Error memuat data</div>'; 
+            }
+        }
+
+        loadSaldo();
+    </script>
+</body>
+</html>
